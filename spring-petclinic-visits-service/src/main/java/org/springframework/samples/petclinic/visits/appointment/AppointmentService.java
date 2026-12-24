@@ -80,6 +80,10 @@ class AppointmentService {
         }
     }
 
+    void cancel(int id) {
+        repository.cancel(id);
+    }
+
     record Slot(@JsonFormat(pattern = "HH:mm") LocalTime start,
                 @JsonFormat(pattern = "HH:mm") LocalTime end) {
     }

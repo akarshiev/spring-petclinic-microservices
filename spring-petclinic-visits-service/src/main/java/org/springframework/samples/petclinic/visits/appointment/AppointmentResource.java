@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,6 +37,12 @@ class AppointmentResource {
     @ResponseStatus(HttpStatus.CREATED)
     AppointmentService.Booking book(@Valid @RequestBody BookingRequest request) {
         return appointments.book(request.vetId(), request.ownerId(), request.petId(), request.date(), request.start());
+    }
+
+    @DeleteMapping("/appointments/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void cancel(@PathVariable @Positive int id) {
+        appointments.cancel(id);
     }
 
     record BookingRequest(@Positive int vetId, @Positive int ownerId, @Positive int petId,
