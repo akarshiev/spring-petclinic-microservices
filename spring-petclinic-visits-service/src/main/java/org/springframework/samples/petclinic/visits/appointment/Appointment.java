@@ -31,4 +31,15 @@ class Appointment {
 
     protected Appointment() {
     }
+
+    Appointment(int vetId, int ownerId, int petId, LocalDateTime startsAt) {
+        this.vetId = vetId;
+        this.ownerId = ownerId;
+        this.petId = petId;
+        this.startsAt = startsAt;
+    }
+
+    int id() {
+        return id;
+    }
 }

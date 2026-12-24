@@ -10,8 +10,12 @@ import java.util.List;
 import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 class AppointmentService {
@@ -51,7 +55,37 @@ class AppointmentService {
         return available;
     }
 
+    Booking book(int vetId, int ownerId, int petId, LocalDate date, LocalTime start) {
+        if (start.isBefore(OPENING) || !start.isBefore(CLOSING)
+                || start.getMinute() % SLOT_MINUTES != 0 || start.getSecond() != 0 || start.getNano() != 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Start must match a 30-minute clinic slot");
+        }
+
+        LocalDateTime startsAt = date.atTime(start);
+        directory.requireVet(vetId);
+        directory.requireOwnedPet(ownerId, petId);
+        if (!startsAt.isAfter(LocalDateTime.now(clinicZone))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The slot has already started");
+        }
+
+        try {
+            Appointment appointment = repository.saveAndFlush(new Appointment(vetId, ownerId, petId, startsAt));
+            return new Booking(appointment.id(), vetId, ownerId, petId, date, start, start.plusMinutes(SLOT_MINUTES));
+        } catch (DataIntegrityViolationException exception) {
+            if (exception.getCause() instanceof ConstraintViolationException violation
+                    && violation.getKind() == ConstraintViolationException.ConstraintKind.UNIQUE) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "The slot is already booked", exception);
+            }
+            throw exception;
+        }
+    }
+
     record Slot(@JsonFormat(pattern = "HH:mm") LocalTime start,
                 @JsonFormat(pattern = "HH:mm") LocalTime end) {
+    }
+
+    record Booking(int id, int vetId, int ownerId, int petId, LocalDate date,
+                   @JsonFormat(pattern = "HH:mm") LocalTime start,
+                   @JsonFormat(pattern = "HH:mm") LocalTime end) {
     }
 }
